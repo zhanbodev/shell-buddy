@@ -1,6 +1,6 @@
 # Release checklist
 
-Version is stored in `src/version.txt`. The current release target is `v0.2.1`.
+Version is stored in `src/version.txt`. The current release target is `v0.2.2`.
 
 1. Update that version, matching `docs/releases/vX.Y.Z.md`, and review all intended source changes.
 2. Run native tests and installer checks: `zig build test`, `zig build -Doptimize=small`, `python3 tests/integration.py`, `zig build build-update-tests -Doptimize=small`, `python3 tests/update.py`, `python3 tests/release.py`, `python3 tests/benchmark.py`. Verify the font with `python3 tests/fonts.py` in an environment containing `tools/font-requirements.txt`.

@@ -3,6 +3,33 @@ const builtin = @import("builtin");
 const core = @import("core.zig");
 const config = @import("config.zig");
 
+fn modelFamily(model: []const u8, family: []const u8) bool {
+    return std.mem.startsWith(u8, model, family) and
+        (model.len == family.len or model[family.len] == '-');
+}
+
+fn nonReasoningGpt(model: []const u8) bool {
+    for ([_][]const u8{ "gpt-4o", "gpt-4.1", "gpt-4", "gpt-3.5-turbo", "chatgpt-4o" }) |family| {
+        if (modelFamily(model, family)) return true;
+    }
+    return false;
+}
+
+fn requestBody(a: std.mem.Allocator, uri: std.Uri, model: []const u8, budget: u32, system: []const u8, user: []const u8) ![]u8 {
+    const host = if (uri.host) |h| try h.toRawMaybeAlloc(a) else "";
+    const openai = std.ascii.eqlIgnoreCase(host, "api.openai.com");
+    const Message = struct { role: []const u8, content: []const u8 };
+    return std.json.Stringify.valueAlloc(a, .{
+        .model = model,
+        .messages = [_]Message{ .{ .role = "system", .content = system }, .{ .role = "user", .content = user } },
+        .stream = true,
+        .max_tokens = if (openai) null else budget,
+        .max_completion_tokens = if (openai) budget else null,
+        // Only omit the control for models without a reasoning mode.
+        .reasoning_effort = if (openai and nonReasoningGpt(model)) null else @as(?[]const u8, "none"),
+    }, .{ .emit_null_optional_fields = false });
+}
+
 pub const Stream = struct {
     bytes: [core.max_command]u8 = undefined,
     len: usize = 0,
@@ -122,16 +149,10 @@ pub const Job = struct {
             "The current working directory is {s}. Treat the user's text as a command-generation request. " ++
             "If an existing candidate is provided, return a different command with the same intent.", .{ @tagName(self.shell), @tagName(builtin.os.tag), self.cwd });
         const user = try std.fmt.allocPrint(a, "Request: {s}\nExisting candidate: {s}", .{ self.input[0..self.input_len], self.avoid[0..self.avoid_len] });
-        const Message = struct { role: []const u8, content: []const u8 };
-        const payload = try std.json.Stringify.valueAlloc(a, .{
-            .model = self.profile.model,
-            .messages = [_]Message{ .{ .role = "system", .content = system }, .{ .role = "user", .content = user } },
-            .stream = true,
-            .max_tokens = self.max_tokens,
-            .reasoning_effort = "none",
-        }, .{});
         const base = std.mem.trimEnd(u8, self.profile.base_url, "/");
         const url = try std.fmt.allocPrint(a, "{s}/chat/completions", .{base});
+        const uri = try std.Uri.parse(url);
+        const payload = try requestBody(a, uri, self.profile.model, self.max_tokens, system, user);
         var client: std.http.Client = .{ .allocator = self.allocator, .io = self.io };
         defer client.deinit();
         const authorization: ?[]u8 = if (self.api_key) |secret| auth: {
@@ -139,7 +160,7 @@ pub const Job = struct {
             break :auth try std.fmt.allocPrint(a, "Bearer {s}", .{secret});
         } else null;
         defer if (authorization) |value| std.crypto.secureZero(u8, value);
-        var req = try client.request(.POST, try std.Uri.parse(url), .{
+        var req = try client.request(.POST, uri, .{
             // Zig 0.17 does not emit privileged_headers in sendHead. Use the
             // standard Authorization override; redirects remain disabled.
             .headers = .{
@@ -155,6 +176,11 @@ pub const Job = struct {
         try req.sendBodyComplete(payload);
         var response = try req.receiveHead(&.{});
         const status: u16 = @intCast(@backingInt(response.head.status));
+        if (status == 400 and response.head.content_encoding == .identity) {
+            var buffer: [4096]u8 = undefined;
+            const body = response.reader(&buffer).allocRemaining(a, .limited(8192)) catch return error.InvalidRequest;
+            return rejectedParameter(a, body);
+        }
         try checkStatus(status);
         if (response.head.content_encoding != .identity) return error.UnsupportedEncoding;
         var transfer: [65536]u8 = undefined;
@@ -189,6 +215,18 @@ pub const Job = struct {
         return error.IncompleteStream;
     }
 };
+
+// Never display arbitrary server messages or parameter names in the terminal.
+fn rejectedParameter(a: std.mem.Allocator, body: []const u8) anyerror {
+    const Response = struct { @"error": struct { param: ?[]const u8 = null } };
+    const parsed = std.json.parseFromSlice(Response, a, body, .{ .ignore_unknown_fields = true }) catch return error.InvalidRequest;
+    defer parsed.deinit();
+    const param = parsed.value.@"error".param orelse return error.InvalidRequest;
+    if (std.mem.eql(u8, param, "reasoning_effort")) return error.ReasoningEffortRejected;
+    if (std.mem.eql(u8, param, "max_tokens") or std.mem.eql(u8, param, "max_completion_tokens")) return error.TokenBudgetRejected;
+    if (std.mem.eql(u8, param, "model")) return error.ModelRejected;
+    return error.InvalidRequest;
+}
 
 fn checkStatus(status: u16) !void {
     switch (status) {
@@ -235,7 +273,10 @@ pub fn message(err: anyerror) []const u8 {
         error.EmptyResponse => "Model returned no command; press Tab to retry",
         error.InvalidResponse => "Invalid model response; check API compatibility",
         error.ModelStreamError => "Service reported an error in the response stream",
-        error.InvalidRequest => "Request rejected (400); check model/non-thinking support",
+        error.ReasoningEffortRejected => "Model rejected reasoning_effort=none (400); try a non-reasoning model",
+        error.TokenBudgetRejected => "Token limit rejected (400); check max_tokens and provider support",
+        error.ModelRejected => "Model rejected (400); check Chat Completions support",
+        error.InvalidRequest => "Request rejected (400); check model and request parameters",
         error.InvalidParameters => "Invalid model parameters (422); check configuration",
         error.InsufficientBalance => "Insufficient API balance (402)",
         error.PermissionDenied => "API access denied (403); check model permissions",
@@ -298,4 +339,30 @@ test "HTTP and transport failures have actionable categories" {
     try std.testing.expectEqual(error.DnsFailure, classify(error.UnknownHostName));
     try std.testing.expectEqual(error.StreamDisconnected, classify(error.ReadFailed));
     try std.testing.expectEqual(error.TlsFailure, classify(error.TlsInitializationFailed));
+}
+
+test "OpenAI Chat Completions uses the completion budget and model-specific reasoning controls" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const official = try std.Uri.parse("https://API.openai.com/v1/chat/completions");
+    const compatible = try std.Uri.parse("https://api.openai.com.example.org/v1/chat/completions");
+    const cases = .{
+        .{ official, "gpt-4o-mini", true, false },
+        .{ official, "gpt-4.1-2025-04-14", true, false },
+        .{ official, "gpt-5.1", true, true },
+        .{ official, "unknown", true, true },
+        .{ compatible, "gpt-4o-mini", false, true },
+    };
+    inline for (cases) |case| {
+        const body = try requestBody(a, case[0], case[1], 4096, "system", "user");
+        const obj = (try std.json.parseFromSliceLeaky(std.json.Value, a, body, .{})).object;
+        try std.testing.expectEqual(4096, obj.get(if (case[2]) "max_completion_tokens" else "max_tokens").?.integer);
+        try std.testing.expect(!obj.contains(if (case[2]) "max_tokens" else "max_completion_tokens"));
+        if (case[3]) {
+            try std.testing.expectEqualStrings("none", obj.get("reasoning_effort").?.string);
+        } else {
+            try std.testing.expect(!obj.contains("reasoning_effort"));
+        }
+    }
 }

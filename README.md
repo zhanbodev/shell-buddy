@@ -30,7 +30,7 @@ The installer detects your OS and architecture and verifies the download with SH
 
 Supports **Zsh 5.8+**, **Bash 5+**, and **PowerShell 7.4+** with PSReadLine 2.3.6+. macOS's bundled Bash 3.2 is unsupported; its default Zsh works out of the box.
 
-Download **[v0.2.1](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.1)** for macOS (Apple Silicon / Intel), Linux x86_64, or Windows x86_64. Bundles include the executable, mascot font, and installer. [Prebuilt installation →](docs/install.md#from-a-published-release)
+Download **[v0.2.2](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.2)** for macOS (Apple Silicon / Intel), Linux x86_64, or Windows x86_64. Bundles include the executable, mascot font, and installer. [Prebuilt installation →](docs/install.md#from-a-published-release)
 
 Enable Shell Buddy in your current session:
 

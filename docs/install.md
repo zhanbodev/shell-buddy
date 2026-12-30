@@ -2,7 +2,7 @@
 
 [简体中文](install.zh-CN.md) · [Project](../README.md)
 
-Install a prebuilt [v0.2.1 release](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.1), or build from source with Zig 0.17.0.
+Install a prebuilt [v0.2.2 release](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.2), or build from source with Zig 0.17.0.
 
 ## From this checkout
 
@@ -31,8 +31,8 @@ The download installer chooses the current OS and architecture, downloads a rele
 macOS / Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.1/install.sh -o /tmp/shell-buddy-install.sh
-sh /tmp/shell-buddy-install.sh --version v0.2.1
+curl -fsSL https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.2/install.sh -o /tmp/shell-buddy-install.sh
+sh /tmp/shell-buddy-install.sh --version v0.2.2
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -40,8 +40,8 @@ Windows PowerShell 7.4+:
 
 ```powershell
 $installer = Join-Path ([IO.Path]::GetTempPath()) 'shell-buddy-install.ps1'
-Invoke-WebRequest https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.1/install.ps1 -OutFile $installer
-pwsh -File $installer -Version v0.2.1
+Invoke-WebRequest https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.2/install.ps1 -OutFile $installer
+pwsh -File $installer -Version v0.2.2
 $env:PATH = "$env:LOCALAPPDATA\Programs\ShellBuddy\bin;$env:PATH"
 ```
 
@@ -71,7 +71,7 @@ Linux ARM and Windows ARM are not included in the initial release matrix. Linux 
 The POSIX installers accept `--bin-dir <directory>`, `--font-dir <directory>`, and `--no-font`. When using the download installer, put these after `--`:
 
 ```sh
-sh /tmp/shell-buddy-install.sh --version v0.2.1 -- --bin-dir "$HOME/.local/bin" --no-font
+sh /tmp/shell-buddy-install.sh --version v0.2.2 -- --bin-dir "$HOME/.local/bin" --no-font
 ```
 
 PowerShell installers accept `-BinDir`, `-FontDir`, and `-NoFont`. Local installations can additionally use `-SkipFontRegistration` for a file-only font copy.

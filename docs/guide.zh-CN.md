@@ -149,7 +149,9 @@ shell-buddy llm cloud # 切换到云端模型
 
 模型名称填写服务已提供的模型。支持流式 `/chat/completions` 的 OpenAI 兼容服务，包括 Ollama 的 `/v1` 接口；程序不负责安装、启动或下载模型。`api_key_env` 填写环境变量名称，例如 `SHELL_BUDDY_API_KEY`，不要填写密钥本身。读取顺序为：该环境变量 → 当前服务在 `credentials.json` 中的密钥；显式设置为空或无效的环境变量会报错。通过向导保存后，无需每次手动 `export`。`llm local`、`llm cloud` 会使用各自的凭据。
 
-所有模型请求固定发送 `reasoning_effort: "none"`，不提供开启思考的选项。DeepSeek 与 Ollama 的兼容接口均提供该控制：[DeepSeek 文档](https://api-docs.deepseek.com/guides/thinking_mode/)、[Ollama 文档](https://docs.ollama.com/api/openai-compatibility)。其他兼容服务也须支持非思考请求；不支持该参数时明确报告请求被拒绝，不自动删除参数或退回思考模式。流中仍返回非空 `reasoning_content`、`reasoning` 或 `thinking` 时，立即拒绝该结果，提示选择非思考模型。服务内部未公开的计算无法由客户端验证。
+使用 OpenAI 官方服务时，Base URL 填 `https://api.openai.com/v1`。程序将配置中的 `max_tokens` 作为 `max_completion_tokens` 发送。对 GPT-4o、GPT-4.1 等无推理模式的模型，程序省略 `reasoning_effort`。其他服务商仍使用 `max_tokens`。
+
+除上述无推理模式的模型外，请求固定发送 `reasoning_effort: "none"`，不提供开启思考的选项。DeepSeek 与 Ollama 的兼容接口均提供该控制：[DeepSeek 文档](https://api-docs.deepseek.com/guides/thinking_mode/)、[Ollama 文档](https://docs.ollama.com/api/openai-compatibility)。其他兼容服务也须支持非思考请求；不支持该参数时明确报告请求被拒绝，不自动删除参数或退回思考模式。流中仍返回非空 `reasoning_content`、`reasoning` 或 `thinking` 时，立即拒绝该结果，提示选择非思考模型。服务内部未公开的计算无法由客户端验证。
 
 `max_tokens` 是全局输出预算，默认 `2048`，允许整数 `1`–`32768`，发送给所选模型。旧配置省略时同样使用默认值；向导保存时补入缺省值，并保留已有预算。修改 JSON 后运行 `shell-buddy restart` 生效，`doctor` 显示有效预算与非思考请求策略。缓存按预算隔离。单条命令的长度限制仍为 4096 字节，且必须是单行。
 

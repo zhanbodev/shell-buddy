@@ -90,7 +90,9 @@ The wizard offers square/rounded after the key step. Missing styles default to s
 
 A profile must provide an OpenAI-compatible streaming `/chat/completions` endpoint. [Ollama documents a `/v1` compatibility interface](https://docs.ollama.com/api/openai-compatibility). Shell Buddy does not install models or start a model server.
 
-All requests send `reasoning_effort: "none"`; there is no thinking-mode switch. The provider must accept this setting. Unsupported parameters fail explicitly; the client never removes the setting and silently enables thinking. Nonempty exposed `reasoning_content`, `reasoning`, or `thinking` is rejected. Undisclosed internal model computation cannot be verified by the client.
+For OpenAI, set the base URL to `https://api.openai.com/v1`. Shell Buddy sends the configured `max_tokens` as `max_completion_tokens` and omits `reasoning_effort` for non-reasoning models such as GPT-4o and GPT-4.1. Other providers keep the `max_tokens` field.
+
+All other requests send `reasoning_effort: "none"`. Choose a Chat Completions model that supports this setting. Unsupported parameters fail explicitly; the client never removes the setting and silently enables thinking. Nonempty exposed `reasoning_content`, `reasoning`, or `thinking` is rejected. Undisclosed internal model computation cannot be verified by the client.
 
 `max_tokens` defaults to **2048**, including for older configurations that omit it. Valid values are integers from **1 to 32768**. The wizard adds the default when missing and preserves an existing value. Change the JSON and run `restart` to reload. The command itself must still be one line and at most 4096 bytes.
 

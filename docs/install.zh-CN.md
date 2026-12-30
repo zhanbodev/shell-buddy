@@ -2,7 +2,7 @@
 
 [English](install.md) · [项目首页](../README.zh-CN.md)
 
-可安装预编译的 [v0.2.1 发布包](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.1)，也可使用 Zig 0.17.0 从源码构建。
+可安装预编译的 [v0.2.2 发布包](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.2)，也可使用 Zig 0.17.0 从源码构建。
 
 ## 从当前源码安装
 
@@ -31,8 +31,8 @@ $env:PATH = "$env:LOCALAPPDATA\Programs\ShellBuddy\bin;$env:PATH"
 macOS / Linux：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.1/install.sh -o /tmp/shell-buddy-install.sh
-sh /tmp/shell-buddy-install.sh --version v0.2.1
+curl -fsSL https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.2/install.sh -o /tmp/shell-buddy-install.sh
+sh /tmp/shell-buddy-install.sh --version v0.2.2
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -40,8 +40,8 @@ Windows PowerShell 7.4+：
 
 ```powershell
 $installer = Join-Path ([IO.Path]::GetTempPath()) 'shell-buddy-install.ps1'
-Invoke-WebRequest https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.1/install.ps1 -OutFile $installer
-pwsh -File $installer -Version v0.2.1
+Invoke-WebRequest https://raw.githubusercontent.com/zhanbodev/shell-buddy/v0.2.2/install.ps1 -OutFile $installer
+pwsh -File $installer -Version v0.2.2
 $env:PATH = "$env:LOCALAPPDATA\Programs\ShellBuddy\bin;$env:PATH"
 ```
 
@@ -71,7 +71,7 @@ $env:PATH = "$env:LOCALAPPDATA\Programs\ShellBuddy\bin;$env:PATH"
 POSIX 安装器支持 `--bin-dir <目录>`、`--font-dir <目录>` 和 `--no-font`；使用下载器时放在 `--` 后面：
 
 ```sh
-sh /tmp/shell-buddy-install.sh --version v0.2.1 -- --bin-dir "$HOME/.local/bin" --no-font
+sh /tmp/shell-buddy-install.sh --version v0.2.2 -- --bin-dir "$HOME/.local/bin" --no-font
 ```
 
 PowerShell 对应参数为 `-BinDir`、`-FontDir`、`-NoFont`。本地安装器另提供 `-SkipFontRegistration`，仅复制字体文件而不写注册表。

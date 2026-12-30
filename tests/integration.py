@@ -47,6 +47,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if body.get("reasoning_effort") != "none":
             self.send_error(400, "Non-thinking mode must be explicit")
             return
+        if mode.startswith("reject-"):
+            self.send_response(400)
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": {"param": mode[7:], "message": "private provider error"}}).encode())
+            return
         if mode.startswith("http-"):
             self.send_error(int(mode[5:]))
             return
@@ -269,6 +274,9 @@ class CLI(Base):
                             ("filtered", "ContentFiltered"), ("empty", "EmptyResponse"),
                             ("refused", "ModelRefused"), ("tool", "UnsupportedToolCall"),
                             ("stream-error", "ModelStreamError"),
+                            ("reject-reasoning_effort", "ReasoningEffortRejected"),
+                            ("reject-max_completion_tokens", "TokenBudgetRejected"),
+                            ("reject-model", "ModelRejected"), ("reject-unknown", "InvalidRequest"),
                             ("bad", "InvalidCommand"), ("auth", "AuthenticationFailed"), ("rate", "RateLimited")):
             with self.subTest(mode=mode):
                 self.configure(mode)

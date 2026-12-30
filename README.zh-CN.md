@@ -30,7 +30,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 支持 **Zsh 5.8+**、**Bash 5+**，以及配合 PSReadLine 2.3.6+ 的 **PowerShell 7.4+**。macOS 自带的 Bash 3.2 不受支持，默认 Zsh 可直接使用。
 
-下载 **[v0.2.1](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.1)**，支持 macOS（Apple Silicon / Intel）、Linux x86_64 和 Windows x86_64，发布包包含程序、吉祥物字体和安装器。[预编译包安装 →](docs/install.zh-CN.md#从公开发布包安装)
+下载 **[v0.2.2](https://github.com/zhanbodev/shell-buddy/releases/tag/v0.2.2)**，支持 macOS（Apple Silicon / Intel）、Linux x86_64 和 Windows x86_64，发布包包含程序、吉祥物字体和安装器。[预编译包安装 →](docs/install.zh-CN.md#从公开发布包安装)
 
 在当前会话启用 Shell Buddy：
 
