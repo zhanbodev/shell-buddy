@@ -1,14 +1,34 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  native:
+  package:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - runner: ubuntu-24.04
+            platform: linux
+            architecture: x86_64
+            target: x86_64-linux-musl
+          - runner: macos-15
+            platform: macos
+            architecture: aarch64
+            target: aarch64-macos
+          - runner: macos-15-intel
+            platform: macos
+            architecture: x86_64
+            target: x86_64-macos
+          - runner: windows-latest
+            platform: windows
+            architecture: x86_64
+            target: x86_64-windows
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
@@ -17,31 +37,49 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install zsh and plugin test dependencies
+      - name: Linux terminal dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y zsh zsh-autosuggestions zsh-syntax-highlighting
-      - name: Verify custom font assets
-        if: runner.os == 'Linux'
-        run: |
-          python -m pip install -r tools/font-requirements.txt
-          python tests/fonts.py
+      - name: Font dependencies
+        run: python -m pip install -r tools/font-requirements.txt
+      - run: python tests/fonts.py
       - run: zig build test
-      - run: zig build -Doptimize=small
+      - run: zig build -Doptimize=small -Dtarget=${{ matrix.target }}
       - run: python tests/integration.py
+      - run: python tests/benchmark.py
       - run: zig build build-update-tests -Doptimize=small
       - run: python tests/update.py
       - run: python tests/release.py
-      - name: Windows ConPTY dependencies
+      - name: Windows interaction dependencies
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           python -m pip install pywinpty
           Install-Module PSReadLine -MinimumVersion 2.3.6 -Scope CurrentUser -Force
-      - name: Windows native PowerShell interaction
+      - name: Windows native interaction
         if: runner.os == 'Windows'
         run: python tests/windows_terminal.py
-      - run: python tests/benchmark.py
+      - name: Package tested native binary
+        shell: bash
+        env:
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+          RELEASE_ARCHITECTURE: ${{ matrix.architecture }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, subprocess
+          binary = pathlib.Path('zig-out/bin/shell-buddy' + ('.exe' if os.name == 'nt' else ''))
+          version = subprocess.check_output([str(binary.resolve()), '--version'], text=True).strip()
+          if version != pathlib.Path('src/version.txt').read_text().strip():
+              raise SystemExit('Binary version does not match src/version.txt')
+          subprocess.run(['python', 'tools/package_release.py', '--binary', str(binary), '--platform', os.environ['RELEASE_PLATFORM'], '--architecture', os.environ['RELEASE_ARCHITECTURE'], '--version', version], check=True)
+          PY
+      - run: python tools/verify_release.py ${{ matrix.platform }}-${{ matrix.architecture }}
       - uses: actions/upload-artifact@v4
         with:
-          name: shell-buddy-${{ runner.os }}
-          path: zig-out/bin/*
+          name: release-${{ matrix.platform }}-${{ matrix.architecture }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
